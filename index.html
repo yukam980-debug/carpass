@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="app.name">車行內部車輛記錄後台</title>
+<style>
+/* ============================================================
+   車行內部車輛記錄後台 — 樣式
+   Prototype only. 正式上線前請配合後端驗證與 HTTPS。
+   ============================================================ */
+:root{
+  --bg:#f5f7fa; --panel:#ffffff; --ink:#101f33; --ink2:#3d5169; --muted:#7a8ca0;
+  --line:#e2e8ef; --line2:#eef2f6;
+  --brand:#123a5e; --brand2:#1d5c8f; --accent:#e8730c;
+  --ok:#0f7a55; --okbg:#e8f7f0; --warn:#a97b00; --warnbg:#fff7e0;
+  --bad:#a8232a; --badbg:#fdecec; --mutbg:#eef1f5;
+  --r:12px; --rs:8px; --sh:0 1px 2px rgba(16,31,51,.05),0 8px 24px rgba(16,31,51,.06);
+  --sans:"Inter","Noto Sans TC","Microsoft JhengHei","PingFang HK",system-ui,sans-serif;
+  --mono:"SFMono-Regular",Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}   /* 必須：否則 #loginView 的 display:grid 會蓋過 hidden 屬性 */
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,h4,p{margin:0}
+
+/* ---------- login ---------- */
+body.login{background:radial-gradient(circle at 20% 0%,rgba(29,92,143,.18),transparent 45%),
+             radial-gradient(circle at 90% 100%,rgba(232,115,12,.12),transparent 40%),var(--bg)}
+#loginView{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login-wrap{width:min(920px,100%);display:grid;grid-template-columns:1.05fr .95fr;background:var(--panel);
+  border-radius:16px;box-shadow:0 24px 70px rgba(16,31,51,.16);overflow:hidden}
+@media(max-width:780px){.login-wrap{grid-template-columns:1fr}.login-art{display:none}}
+.login-art{background:linear-gradient(160deg,#0f2a44,#123a5e 55%,#1d5c8f);color:#fff;padding:40px;display:flex;flex-direction:column;justify-content:space-between}
+.login-art h1{font-size:24px;font-weight:800;letter-spacing:.02em;line-height:1.35}
+.login-art p{margin-top:12px;font-size:13px;line-height:1.7;color:#c9d8e6}
+.login-art .badge{display:inline-block;margin-top:20px;padding:6px 10px;border:1px solid rgba(255,255,255,.28);border-radius:999px;font-size:10.5px;letter-spacing:.12em;font-weight:700;color:#e8f0f7}
+.login-art .foot{font-size:10px;color:#8fa9c1;line-height:1.6}
+.login-form{padding:40px}
+.login-form h2{font-size:20px;font-weight:800;color:var(--brand)}
+.login-form .hint{margin-top:6px;font-size:12px;color:var(--muted)}
+.field{margin-top:18px}
+.field label{display:block;font-size:11.5px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13.5px;outline:none;transition:.15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand2);box-shadow:0 0 0 3px rgba(29,92,143,.12)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:11px 16px;font-size:13px;font-weight:800;background:var(--brand);color:#fff;transition:.15s}
+.btn:hover{background:var(--brand2)}
+.btn.gh{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.gh:hover{background:#f2f5f8}
+.btn.danger{background:#fff;color:var(--bad);border:1px solid #f0c4c4}
+.btn.danger:hover{background:var(--badbg)}
+.btn.sm{padding:7px 11px;font-size:11.5px;border-radius:8px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.alert{display:none;margin-top:16px;padding:11px 13px;border-radius:10px;font-size:12.5px;font-weight:700;line-height:1.5}
+.alert.on{display:block}
+.alert.bad{background:var(--badbg);color:var(--bad);border:1px solid #f0c4c4}
+.alert.ok{background:var(--okbg);color:var(--ok);border:1px solid #bfe2cd}
+.login-foot{margin-top:22px;font-size:10.5px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line2);padding-top:14px}
+
+/* ---------- shell ---------- */
+body.console{background:var(--bg)}
+.console-shell{min-height:100vh;display:grid;grid-template-columns:236px 1fr}
+@media(max-width:900px){.console-shell{grid-template-columns:1fr}}
+.side{background:#0f2a44;color:#cfdcea;min-height:100vh;padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;align-self:start}
+@media(max-width:900px){.side{position:static;min-height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}}
+.side .brand{display:flex;align-items:center;gap:10px;padding:6px 8px 16px}
+@media(max-width:900px){.side .brand{padding:0 8px 0 0}}
+.side .brand i{width:34px;height:34px;border-radius:9px;background:#fff;color:var(--brand);display:grid;place-items:center;font-style:normal;font-weight:900;font-size:15px}
+.side .brand b{display:block;color:#fff;font-size:13.5px;letter-spacing:.02em}
+.side .brand small{display:block;color:#8fa9c1;font-size:9.5px;margin-top:2px;letter-spacing:.1em}
+.nav{display:flex;flex-direction:column;gap:4px}
+@media(max-width:900px){.nav{flex-direction:row;flex-wrap:wrap}}
+.nav a{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:9px;font-size:13px;font-weight:600;color:#b9cbdc}
+.nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a[aria-current]{background:#fff;color:var(--brand);font-weight:800}
+.nav .ico{width:18px;text-align:center;font-size:13px}
+.side .spacer{flex:1}
+@media(max-width:900px){.side .spacer{display:none}}
+.side .user{border-top:1px solid rgba(255,255,255,.12);margin-top:10px;padding:12px 8px 0;font-size:11px;color:#9fb6cc;line-height:1.5}
+.side .user b{display:block;color:#fff;font-size:12px;margin-bottom:2px}
+.side .logout{margin-top:10px}
+
+/* ---------- main ---------- */
+main{padding:26px 30px 60px;min-width:0}
+@media(max-width:600px){main{padding:16px}}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.page-head h1{font-size:23px;font-weight:800;letter-spacing:-.02em;color:var(--brand)}
+.page-head p{margin-top:5px;font-size:12px;color:var(--muted)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar input[type=search],.toolbar select{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:12.5px;min-width:130px}
+.toolbar input[type=search]{flex:1;min-width:200px}
+.toolbar .count{font-size:11.5px;color:var(--muted);margin-left:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.panel .panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line2)}
+.panel .panel-head h2{font-size:14px;font-weight:800}
+.tablewrap{overflow:auto;border-radius:0 0 var(--r) var(--r)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:1120px}
+th{position:sticky;top:0;background:#fafbfc;text-align:left;font-size:10.5px;letter-spacing:.04em;color:var(--muted);font-weight:800;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}\ntd .sub{white-space:normal}
+tbody tr:hover{background:#f8fafc}
+td .car{font-weight:800;color:var(--brand)}
+td .sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+.mono{font-family:var(--mono);font-size:11px;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;font-size:10.5px;font-weight:800;white-space:nowrap}
+.badge.ok{background:var(--okbg);color:var(--ok)}
+.badge.warn{background:var(--warnbg);color:var(--warn)}
+.badge.bad{background:var(--badbg);color:var(--bad)}
+.badge.mut{background:var(--mutbg);color:var(--ink2)}
+.empty{padding:56px 20px;text-align:center;color:var(--muted);font-size:13px}
+.actions-row{display:flex;gap:6px}
+
+/* ---------- form ---------- */
+.form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:1100px){.form-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:680px){.form-grid{grid-template-columns:1fr}}
+.form-grid .wide{grid-column:1/-1}
+.section-title{grid-column:1/-1;margin-top:8px;padding-top:14px;border-top:1px solid var(--line2);font-size:12px;font-weight:800;color:var(--brand);letter-spacing:.02em}
+.section-title:first-child{margin-top:0;padding-top:0;border-top:0}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--line2);flex-wrap:wrap}
+.help{font-size:10.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+.photo-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+@media(max-width:1100px){.photo-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:680px){.photo-grid{grid-template-columns:repeat(2,1fr)}}
+.photo-slot{border:1px dashed var(--line);border-radius:10px;padding:8px;background:#fbfcfd;display:flex;flex-direction:column;gap:6px}
+.photo-slot .thumb{aspect-ratio:4/3;border-radius:7px;overflow:hidden;background:#e8eef4;display:grid;place-items:center;color:#93a6b8;font-size:9.5px;text-align:center;padding:4px;position:relative}
+.photo-slot .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-slot .lbl{font-size:10px;font-weight:800;color:var(--ink2);line-height:1.3}
+.photo-slot .key{font-size:9px;color:var(--muted);font-family:var(--mono)}
+.photo-slot input[type=file]{font-size:9px;width:100%}
+.photo-slot .clear{border:0;background:transparent;color:var(--bad);font-size:9.5px;text-align:left;padding:0}
+
+/* ---------- detail ---------- */
+.detail-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr);gap:18px}
+@media(max-width:980px){.detail-grid{grid-template-columns:1fr}}
+.gallery .main-ph{aspect-ratio:16/10;background:#eef2f6;border-radius:var(--rs);overflow:hidden;display:grid;place-items:center}
+.gallery .main-ph img{width:100%;height:100%;object-fit:cover}
+.thumbs{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:8px}
+@media(max-width:680px){.thumbs{grid-template-columns:repeat(5,1fr)}}
+.thumbs button{border:1px solid var(--line);background:#f7f9fb;border-radius:6px;padding:7px 2px;font-size:8px;color:#7f93a6;font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thumbs button.on{border-color:var(--brand2);background:#e9f0f7;color:var(--brand);font-weight:800}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-top:12px}
+.kv div{display:flex;justify-content:space-between;gap:10px;font-size:12px;border-bottom:1px solid var(--line2);padding-bottom:7px}
+.kv dt{color:var(--muted)}
+.kv dd{font-weight:700;text-align:right;word-break:break-word}
+.note-box{margin-top:12px;padding:11px 13px;border-radius:9px;font-size:12px;line-height:1.6;background:#f7f9fb;color:var(--ink2)}
+.note-box.bad{background:var(--badbg);color:var(--bad)}
+.note-box.warn{background:var(--warnbg);color:#6b5100}
+
+/* ---------- misc ---------- */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;padding:11px 16px;border-radius:10px;font-size:12.5px;font-weight:700;opacity:0;transition:.25s;z-index:90;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.modal-bg{position:fixed;inset:0;background:rgba(16,31,51,.45);display:none;z-index:80;padding:20px;overflow:auto}
+.modal-bg.on{display:block}
+.modal{max-width:1080px;margin:20px auto;background:#fff;border-radius:14px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.25)}
+.modal header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}
+.modal header h2{font-size:18px;font-weight:800;color:var(--brand)}
+.modal .x{border:0;background:#f1f4f7;width:30px;height:30px;border-radius:8px;font-size:15px;color:var(--ink2)}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:900px){.stat-row{grid-template-columns:repeat(2,1fr)}}
+.stat{background:#fff;border:1px solid var(--line);border-radius:11px;padding:13px 15px;box-shadow:var(--sh)}
+.stat span{display:block;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.stat b{display:block;margin-top:5px;font-size:21px;letter-spacing:-.02em;color:var(--brand)}
+.stat.warn b{color:var(--warn)}.stat.bad b{color:var(--bad)}.stat.ok b{color:var(--ok)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- language switch ---------- */
+.lang-switch{position:fixed;top:16px;right:18px;z-index:60;display:flex;background:#fff;border:1px solid var(--line);border-radius:9px;overflow:hidden;box-shadow:var(--sh)}
+.lang-switch button{border:0;background:#fff;padding:7px 11px;font-size:11.5px;font-weight:800;color:var(--muted)}
+.lang-switch button.on{background:var(--ink);color:#fff}
+.side .lang-switch{position:static;display:flex;margin:10px 8px 0;box-shadow:none;border-color:rgba(255,255,255,.18);background:transparent}
+.side .lang-switch button{background:transparent;color:#9fb6cc}
+.side .lang-switch button.on{background:#fff;color:var(--brand)}
+@media(max-width:900px){.side .lang-switch{margin:8px 4px 0}}
+
+</style>
+</head>
+<body>
+
+<!-- ===================== 登入畫面 ===================== -->
+<div id="loginView">
+  <div class="lang-switch" id="langSwitchLogin">
+    <button type="button" data-lang="zh" class="lang-zh">中文</button>
+    <button type="button" data-lang="en" class="lang-en">EN</button>
+  </div>
+
+  <main class="login-wrap">
+    <section class="login-art">
+      <div>
+        <div class="badge" data-i18n="login.art.badge"></div>
+        <h1 style="margin-top:18px" data-i18n-html="login.art.title"></h1>
+        <p data-i18n-html="login.art.desc"></p>
+      </div>
+      <p class="foot" data-i18n-html="login.art.foot"></p>
+    </section>
+
+    <section class="login-form">
+      <h2 data-i18n="login.heading"></h2>
+      <p class="hint" data-i18n="login.hint"></p>
+
+      <form id="loginForm" autocomplete="off" novalidate onsubmit="return false">
+        <div class="field">
+          <label for="email" data-i18n="login.email"></label>
+          <input id="email" name="email" type="email" inputmode="email" placeholder="name@company.com" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password" data-i18n="login.password"></label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="alert bad" id="loginError" role="alert"></div>
+        <div style="margin-top:20px">
+          <button class="btn block" type="submit" id="loginBtn" data-i18n="login.btn"></button>
+        </div>
+      </form>
+
+      <p class="login-foot" data-i18n-html="login.foot"></p>
+    </section>
+  </main>
+</div>
+
+<!-- ===================== 後台畫面 ===================== -->
+<div id="consoleView" class="console-shell" hidden>
+
+  <aside class="side">
+    <div class="brand">
+      <i>車</i>
+      <span><b data-i18n="app.short">車輛記錄後台</b><small data-i18n="app.tag">INTERNAL · STAFF ONLY</small></span>
+    </div>
+    <nav class="nav" aria-label="main">
+      <a href="#/vehicles" data-view="vehicles"><span class="ico">▤</span><span data-i18n="nav.vehicles">車輛記錄</span></a>
+      <a href="#/vehicles/new" data-view="form"><span class="ico">＋</span><span data-i18n="nav.add">新增車輛</span></a>
+      <a href="#/inspections" data-view="inspections"><span class="ico">✓</span><span data-i18n="nav.inspections">檢測記錄</span></a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="lang-switch" id="langSwitchConsole">
+      <button type="button" data-lang="zh" class="lang-zh">中文</button>
+      <button type="button" data-lang="en" class="lang-en">EN</button>
+    </div>
+    <div class="user">
+      <b id="userEmail">員工</b>
+      <span data-i18n="nav.loggedIn">已登入 · 本機示範</span>
+      <button class="btn gh logout" id="logoutBtn" type="button" data-i18n="nav.logout">登出</button>
+    </div>
+  </aside>
+
+  <main>
+    <header class="page-head">
+      <div>
+        <h1 id="pageTitle">車輛記錄</h1>
+        <p id="pageSub">所有已輸入車輛、狀態與檢測結果</p>
+      </div>
+      <a class="btn gh" href="#/inspections" id="viewInspBtn" data-i18n="page.viewInsp">查看檢測記錄</a>
+    </header>
+    <section id="content"></section>
+  </main>
+
+  <div class="modal-bg" id="modalBg" role="dialog" aria-modal="true"><div id="modal"></div></div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+/* ============================================================
+   i18n.js — 中／英 介面切換（zh-Hant / en）
+   用法： I18N.t("vehicles.title")、I18N.set("en")、I18N.toggle()
+   ============================================================ */
+(function (global) {
+  "use strict";
+
+  const LANG_KEY = "carpass_admin_lang_v1";
+
+  const DICT = {
+    zh: {
+      "app.name": "車行內部車輛記錄後台",
+      "app.tag": "INTERNAL · STAFF ONLY",
+      "app.short": "車輛記錄後台",
+
+      "login.art.badge": "INTERNAL · STAFF ONLY",
+      "login.art.title": "車行內部<br>車輛記錄後台",
+      "login.art.desc": "供合資格內部職員使用：記錄收車資料、驗車結果與車輛狀態。<br>此系統不對外開放，不設買家或賣家註冊。",
+      "login.art.foot": "Prototype demo · 資料只儲存在本機瀏覽器<br>正式上線前必須接入後端驗證與 HTTPS",
+      "login.heading": "職員登入",
+      "login.hint": "請使用公司提供的內部帳號登入。",
+      "login.email": "電郵（Email）",
+      "login.password": "密碼（Password）",
+      "login.btn": "登入",
+      "login.foot": "忘記密碼請聯絡系統管理員。<br>本頁不會顯示任何示範帳號或密碼。",
+      "login.err.empty": "請輸入電郵及密碼。",
+      "login.err.format": "電郵格式不正確，請重新輸入。",
+      "login.err.credentials": "電郵或密碼不正確，請重新輸入。",
+
+      "nav.vehicles": "車輛記錄",
+      "nav.add": "新增車輛",
+      "nav.inspections": "檢測記錄",
+      "nav.logout": "登出",
+      "nav.loggedIn": "已登入 · 本機示範",
+
+      "page.vehicles": "車輛記錄",
+      "page.vehiclesSub": "所有已輸入車輛、狀態與檢測結果",
+      "page.form": "新增車輛",
+      "page.formSub": "填寫車輛資料；收車／驗車日期相差不可超過 1 天",
+      "page.edit": "編輯車輛",
+      "page.inspections": "檢測記錄",
+      "page.inspectionsSub": "各車的收車日期、驗車日期、檢測結果與備註",
+      "page.viewInsp": "查看檢測記錄",
+
+      "stat.total": "車輛總數",
+      "stat.avail": "在售 Available",
+      "stat.fail": "檢測未通過",
+      "stat.pend": "待檢測",
+
+      "filter.search": "搜尋品牌、車型、VIN、車牌…",
+      "filter.allBrand": "全部品牌",
+      "filter.allYear": "全部年份",
+      "filter.allStatus": "全部狀態",
+      "filter.allInsp": "全部檢測",
+      "filter.allResult": "全部結果",
+      "filter.showing": "顯示 {n} / {t} 部",
+      "filter.count": "共 {n} 筆",
+
+      "btn.add": "＋ 新增車輛",
+      "btn.exportCsv": "匯出 CSV",
+      "btn.exportJson": "匯出 JSON",
+      "btn.reset": "還原示範資料",
+      "btn.detail": "詳情",
+      "btn.edit": "編輯",
+      "btn.delete": "刪除",
+      "btn.save": "儲存修改",
+      "btn.create": "新增車輛",
+      "btn.cancel": "取消",
+      "btn.close": "✕",
+
+      "table.car": "車輛",
+      "table.yearColor": "年份 / 顏色",
+      "table.vinPlate": "VIN / 車牌",
+      "table.mileageTrans": "里程 / 傳動",
+      "table.status": "狀態",
+      "table.dates": "收車 / 驗車",
+      "table.insp": "檢測",
+      "table.prices": "收購 / 售價",
+      "table.actions": "操作",
+      "table.acq": "收車日期",
+      "table.inspDate": "驗車日期",
+      "table.result": "檢測結果",
+      "table.notes": "檢測備註",
+      "table.empty": "沒有符合條件的車輛。",
+      "table.emptyInsp": "沒有符合條件的檢測記錄。",
+
+      "status.Available": "在售",
+      "status.Reserved": "已留車",
+      "status.Sold": "已售",
+      "status.Under Inspection": "檢測中",
+      "insp.Yes": "已通過",
+      "insp.No": "未通過",
+      "insp.Pending": "待檢測",
+
+      "form.newTitle": "新增車輛",
+      "form.editTitle": "編輯車輛",
+      "form.note": "有 <b>*</b> 者為必填。VIN 留空可按自動產生（prototype demo VIN）。",
+      "form.section.basic": "基本資料",
+      "form.section.spec": "規格",
+      "form.section.status": "狀態與日期",
+      "form.section.money": "價錢與備註",
+      "form.section.photos": "車輛照片（10 張，可稍後補上）",
+      "form.genVin": "自動產生 demo VIN",
+      "form.vinHint": "17 位，只可 A–Z 及 0–9，不可使用 I、O、Q。留空可按「自動產生」。",
+      "form.dateHint": "格式 YYYY-MM-DD",
+      "form.select": "請選擇",
+      "form.notFound": "找不到此車輛。",
+      "form.back": "返回列表",
+
+      "field.make": "品牌", "field.model": "車型", "field.trim": "版本／Trim", "field.year": "年份",
+      "field.color": "外觀顏色", "field.interior": "內籠顏色／物料", "field.vin": "車架號 VIN",
+      "field.plate": "車牌號碼（可留空）", "field.mileage": "里程數（km）", "field.trans": "傳動系統",
+      "field.fuel": "燃料類型", "field.engine": "引擎容量或電池／續航", "field.seats": "座位數",
+      "field.status": "車輛狀態", "field.acq": "收車日期", "field.inspDate": "驗車日期",
+      "field.insp": "是否通過檢測", "field.inspNotes": "檢測備註", "field.buy": "收購價（HKD）",
+      "field.sell": "建議售價（HKD）", "field.equip": "配備清單", "field.remarks": "備註",
+
+      "photo.exterior_front": "車頭正面", "photo.exterior_rear": "車尾正面",
+      "photo.exterior_left": "左側", "photo.exterior_right": "右側",
+      "photo.exterior_front_45": "車頭 45 度角", "photo.interior_dashboard": "錶板與中控台",
+      "photo.interior_front_seats": "前座", "photo.interior_rear_seats": "後座",
+      "photo.interior_trunk": "尾箱", "photo.wheel_and_detail": "輪圈、車標、門邊或細節照",
+      "photo.notUploaded": "未上傳",
+      "photo.clear": "清除",
+
+      "detail.status": "狀態", "detail.insp": "檢測", "detail.vin": "VIN", "detail.plate": "車牌",
+      "detail.acq": "收車日期", "detail.inspDate": "驗車日期", "detail.trans": "傳動",
+      "detail.fuel": "燃料", "detail.engine": "引擎 / 電池", "detail.seats": "座位",
+      "detail.buy": "收購價", "detail.sell": "建議售價", "detail.inspNotes": "檢測備註",
+      "detail.equip": "配備清單", "detail.remarks": "備註", "detail.edit": "編輯車輛",
+      "detail.noPhoto": "尚未上傳照片", "detail.empty": "（未填寫）",
+
+      "err.required": "請填寫必填欄位：{fields}",
+      "err.sep": "、",
+      "err.date": "驗車日期不可早於收車日期，且兩者相差不可超過 1 天。請重新選擇收車日期或驗車日期。",
+      "err.dateFormat": "請以 YYYY-MM-DD 格式輸入收車日期及驗車日期。",
+      "err.vin": "VIN 格式不正確：必須 17 位，只可包含英文字母及數字，且不可使用 I、O、Q。",
+      "err.year": "年份必須為 4 位數字。",
+      "err.num": "{field}必須為數字。",
+      "err.money": "收購價及建議售價必須為整數（HKD）。",
+      "err.notfound": "找不到此車輛。",
+      "err.quota": "儲存失敗：瀏覽器本機儲存空間不足（照片可能太大）。",
+      "err.photoType": "請選擇圖片檔案。",
+      "err.photoRead": "讀取圖片失敗。",
+      "err.photoFormat": "圖片格式不支援。",
+
+      "msg.created": "已新增車輛",
+      "msg.updated": "已儲存修改",
+      "msg.deleted": "已刪除",
+      "msg.seeded": "已還原示範資料",
+      "msg.csv": "已匯出 CSV（{n} 部）",
+      "msg.json": "已匯出 JSON（{n} 部）",
+      "msg.vinGen": "已產生 demo VIN（虛構）",
+      "confirm.delete": "確定刪除 {car}？此操作不可復原。",
+      "confirm.reset": "還原示範資料？目前新增或修改的車輛會被清除。",
+
+      "lang.label": "語言",
+      "lang.zh": "中文",
+      "lang.en": "EN",
+      "common.demo": "Prototype · 示範資料"
+    },
+
+    en: {
+      "app.name": "Dealer Internal Vehicle Records",
+      "app.tag": "INTERNAL · STAFF ONLY",
+      "app.short": "Vehicle Records",
+
+      "login.art.badge": "INTERNAL · STAFF ONLY",
+      "login.art.title": "Dealer internal<br>vehicle records",
+      "login.art.desc": "For authorised internal staff: record acquisitions, inspection results and vehicle status.<br>Not open to the public; no buyer or seller registration.",
+      "login.art.foot": "Prototype demo · data is stored in this browser only<br>Production requires server-side auth and HTTPS",
+      "login.heading": "Staff sign in",
+      "login.hint": "Use the internal account issued by your company.",
+      "login.email": "Email",
+      "login.password": "Password",
+      "login.btn": "Sign in",
+      "login.foot": "Forgot your password? Contact the administrator.<br>No demo account details are shown on this page.",
+      "login.err.empty": "Please enter your email and password.",
+      "login.err.format": "That email address is not valid.",
+      "login.err.credentials": "Incorrect email or password. Please try again.",
+
+      "nav.vehicles": "Vehicle records",
+      "nav.add": "Add vehicle",
+      "nav.inspections": "Inspection records",
+      "nav.logout": "Sign out",
+      "nav.loggedIn": "Signed in · local demo",
+
+      "page.vehicles": "Vehicle records",
+      "page.vehiclesSub": "All recorded vehicles, their status and inspection result",
+      "page.form": "Add vehicle",
+      "page.formSub": "The inspection date must be at most one day after the acquisition date",
+      "page.edit": "Edit vehicle",
+      "page.inspections": "Inspection records",
+      "page.inspectionsSub": "Acquisition date, inspection date, result and notes for each vehicle",
+      "page.viewInsp": "View inspection records",
+
+      "stat.total": "Vehicles",
+      "stat.avail": "Available",
+      "stat.fail": "Failed inspection",
+      "stat.pend": "Pending inspection",
+
+      "filter.search": "Search make, model, VIN or plate…",
+      "filter.allBrand": "All makes",
+      "filter.allYear": "All years",
+      "filter.allStatus": "All statuses",
+      "filter.allInsp": "All results",
+      "filter.allResult": "All results",
+      "filter.showing": "Showing {n} / {t} vehicles",
+      "filter.count": "{n} records",
+
+      "btn.add": "+ Add vehicle",
+      "btn.exportCsv": "Export CSV",
+      "btn.exportJson": "Export JSON",
+      "btn.reset": "Reset demo data",
+      "btn.detail": "View",
+      "btn.edit": "Edit",
+      "btn.delete": "Delete",
+      "btn.save": "Save changes",
+      "btn.create": "Add vehicle",
+      "btn.cancel": "Cancel",
+      "btn.close": "✕",
+
+      "table.car": "Vehicle",
+      "table.yearColor": "Year / colour",
+      "table.vinPlate": "VIN / plate",
+      "table.mileageTrans": "Mileage / transmission",
+      "table.status": "Status",
+      "table.dates": "Acquired / inspected",
+      "table.insp": "Inspection",
+      "table.prices": "Purchase / listed",
+      "table.actions": "Actions",
+      "table.acq": "Acquisition date",
+      "table.inspDate": "Inspection date",
+      "table.result": "Result",
+      "table.notes": "Notes",
+      "table.empty": "No vehicles match these filters.",
+      "table.emptyInsp": "No inspection records match this filter.",
+
+      "status.Available": "Available",
+      "status.Reserved": "Reserved",
+      "status.Sold": "Sold",
+      "status.Under Inspection": "Under Inspection",
+      "insp.Yes": "Passed",
+      "insp.No": "Failed",
+      "insp.Pending": "Pending",
+
+      "form.newTitle": "Add vehicle",
+      "form.editTitle": "Edit vehicle",
+      "form.note": "Fields marked <b>*</b> are required. Leave VIN empty to auto-generate a prototype demo VIN.",
+      "form.section.basic": "Basic details",
+      "form.section.spec": "Specification",
+      "form.section.status": "Status and dates",
+      "form.section.money": "Prices and notes",
+      "form.section.photos": "Vehicle photos (10, can be added later)",
+      "form.genVin": "Generate demo VIN",
+      "form.vinHint": "17 characters, letters and digits only, excluding I, O and Q. Leave empty to auto-generate.",
+      "form.dateHint": "Format YYYY-MM-DD",
+      "form.select": "Please select",
+      "form.notFound": "Vehicle not found.",
+      "form.back": "Back to list",
+
+      "field.make": "Make", "field.model": "Model", "field.trim": "Trim", "field.year": "Year",
+      "field.color": "Exterior colour", "field.interior": "Interior colour / material", "field.vin": "VIN",
+      "field.plate": "Licence plate (optional)", "field.mileage": "Mileage (km)", "field.trans": "Transmission",
+      "field.fuel": "Fuel type", "field.engine": "Engine / battery / range", "field.seats": "Seats",
+      "field.status": "Status", "field.acq": "Acquisition date", "field.inspDate": "Inspection date",
+      "field.insp": "Inspection passed", "field.inspNotes": "Inspection notes", "field.buy": "Purchase price (HKD)",
+      "field.sell": "Listed price (HKD)", "field.equip": "Equipment", "field.remarks": "Remarks",
+
+      "photo.exterior_front": "Front", "photo.exterior_rear": "Rear",
+      "photo.exterior_left": "Left side", "photo.exterior_right": "Right side",
+      "photo.exterior_front_45": "Front 45°", "photo.interior_dashboard": "Dashboard",
+      "photo.interior_front_seats": "Front seats", "photo.interior_rear_seats": "Rear seats",
+      "photo.interior_trunk": "Trunk", "photo.wheel_and_detail": "Wheels, badges, details",
+      "photo.notUploaded": "Not uploaded",
+      "photo.clear": "Clear",
+
+      "detail.status": "Status", "detail.insp": "Inspection", "detail.vin": "VIN", "detail.plate": "Plate",
+      "detail.acq": "Acquisition date", "detail.inspDate": "Inspection date", "detail.trans": "Transmission",
+      "detail.fuel": "Fuel", "detail.engine": "Engine / battery", "detail.seats": "Seats",
+      "detail.buy": "Purchase price", "detail.sell": "Listed price", "detail.inspNotes": "Inspection notes",
+      "detail.equip": "Equipment", "detail.remarks": "Remarks", "detail.edit": "Edit vehicle",
+      "detail.noPhoto": "No photo uploaded", "detail.empty": "(not provided)",
+
+      "err.required": "Please complete the required fields: {fields}",
+      "err.sep": ", ",
+      "err.date": "The inspection date must not be earlier than the acquisition date, and the two may not differ by more than one day. Please choose the dates again.",
+      "err.dateFormat": "Please enter both dates in YYYY-MM-DD format.",
+      "err.vin": "Invalid VIN: it must be 17 characters, letters and digits only, excluding I, O and Q.",
+      "err.year": "The year must be a 4-digit number.",
+      "err.num": "{field} must be a number.",
+      "err.money": "Purchase and listed prices must be whole numbers (HKD).",
+      "err.notfound": "Vehicle not found.",
+      "err.quota": "Save failed: local browser storage is full (photos may be too large).",
+      "err.photoType": "Please choose an image file.",
+      "err.photoRead": "Could not read the image.",
+      "err.photoFormat": "Unsupported image format.",
+
+      "msg.created": "Vehicle added",
+      "msg.updated": "Changes saved",
+      "msg.deleted": "Vehicle deleted",
+      "msg.seeded": "Demo data restored",
+      "msg.csv": "CSV exported ({n} vehicles)",
+      "msg.json": "JSON exported ({n} vehicles)",
+      "msg.vinGen": "Demo VIN generated (fictional)",
+      "confirm.delete": "Delete {car}? This cannot be undone.",
+      "confirm.reset": "Restore demo data? Vehicles you added or edited will be removed.",
+
+      "lang.label": "Language",
+      "lang.zh": "中文",
+      "lang.en": "EN",
+      "common.demo": "Prototype · demo data"
+    }
+  };
+
+  function getLang() {
+    try {
+      const v = localStorage.getItem(LANG_KEY);
+      if (v === "en" || v === "zh") return v;
+    } catch (e) {}
+    return "zh";
+  }
+
+  function setLang(lang) {
+    const l = lang === "en" ? "en" : "zh";
+    try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+    document.documentElement.lang = l === "en" ? "en" : "zh-Hant-HK";
+    return l;
+  }
+
+  function t(key, vars) {
+    const lang = getLang();
+    let s = (DICT[lang] && DICT[lang][key]);
+    if (s == null) s = (DICT.zh && DICT.zh[key]);
+    if (s == null) return key;
+    if (vars) Object.keys(vars).forEach(k => { s = s.split("{" + k + "}").join(vars[k]); });
+    return s;
+  }
+
+  /** 套用 HTML 內 data-i18n / data-i18n-html / data-i18n-ph 屬性 */
+  function applyStatic(root) {
+    const scope = root || document;
+    scope.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+    scope.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+    scope.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+    scope.querySelectorAll("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.title = (scope.querySelector("title[data-i18n-title]") || {}).textContent || document.title;
+  }
+
+  function toggle() { return setLang(getLang() === "zh" ? "en" : "zh"); }
+
+  global.I18N = { t, getLang, setLang, applyStatic, toggle, DICT, LANG_KEY };
+})(window);
+
+</script>
+<script>
+/* ============================================================
+   auth.js — 示範用前端登入（PROTOTYPE ONLY）
+   ⚠️ 安全警告：帳密寫死在前端只可用於本機示範。
+   正式上線必須改為：後端驗證、資料庫、密碼雜湊（bcrypt/argon2）、
+   HTTPS、session/JWT、登入次數限制、角色權限（RBAC）。詳見 README。
+   ============================================================ */
+(function (global) {
+  "use strict";
+
+  // ---- 示範帳號（勿在登入頁顯示）----
+  const DEMO_EMAIL = "123@you.com";
+  const DEMO_PASSWORD = "Qwe123";
+
+  const SESSION_KEY = "carpass_internal_session_v1";
+  const SESSION_HOURS = 8;           // 示範用 session 有效期
+
+  function now() { return Date.now(); }
+
+  // 若瀏覽器封鎖 localStorage（例如 file:// 或私密模式），退回記憶體 session，
+  // 令「登入 → 即場進入後台」仍然可用（重新整理後需重新登入）。
+  let memSession = null;
+
+  function readSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return memSession;
+      const s = JSON.parse(raw);
+      if (!s || !s.email || !s.exp || s.exp < now()) {
+        localStorage.removeItem(SESSION_KEY);
+        return null;
+      }
+      return s;
+    } catch (e) {
+      return memSession;
+    }
+  }
+
+  function isLoggedIn() {
+    return !!readSession();
+  }
+
+  function currentUser() {
+    const s = readSession();
+    return s ? { email: s.email, role: s.role || "staff", since: s.since } : null;
+  }
+
+  /** 驗證帳密；成功回傳 {ok:true}，失敗回傳 {ok:false, message} */
+  function login(email, password) {
+    const e = String(email || "").trim().toLowerCase();
+    const p = String(password || "");
+    if (!e || !p) return { ok: false, message: "login.err.empty" };
+    // 示範驗證（正式版：POST /api/login，由後端比對雜湊）
+    if (e !== DEMO_EMAIL.toLowerCase() || p !== DEMO_PASSWORD) {
+      return { ok: false, message: "login.err.credentials" };
+    }
+    const session = { email: e, role: "staff", since: now(), exp: now() + SESSION_HOURS * 3600 * 1000 };
+    memSession = session;
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (err) {}
+    return { ok: true };
+  }
+
+  function logout() {
+    memSession = null;
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  }
+
+  /** 未登入時導回登入頁（可在 console 頁呼叫） */
+  function requireLogin(loginPage) {
+    if (!isLoggedIn()) {
+      const next = encodeURIComponent(location.pathname.split("/").pop() + location.hash);
+      location.replace((loginPage || "index.html") + "?next=" + next);
+      return false;
+    }
+    return true;
+  }
+
+  global.AUTH = { isLoggedIn, currentUser, login, logout, requireLogin, DEMO_EMAIL };
+})(window);
+
+</script>
+<script>
+/* ============================================================
+   store.js — 車輛資料（localStorage）、VIN 產生、日期驗證、匯出
+   PROTOTYPE ONLY：資料只存在本機瀏覽器，不會上傳。
+   ============================================================ */
+(function (global) {
+  "use strict";
+
+  const KEY = "carpass_internal_vehicles_v1";
+  const PHOTO_KEYS = [
+    ["exterior_front", "車頭正面"],
+    ["exterior_rear", "車尾正面"],
+    ["exterior_left", "左側"],
+    ["exterior_right", "右側"],
+    ["exterior_front_45", "車頭 45 度角"],
+    ["interior_dashboard", "錶板與中控台"],
+    ["interior_front_seats", "前座"],
+    ["interior_rear_seats", "後座"],
+    ["interior_trunk", "尾箱"],
+    ["wheel_and_detail", "輪圈、車標、門邊或細節照"]
+  ];
+  const STATUS = ["Available", "Reserved", "Sold", "Under Inspection"];
+  const INSPECTION = ["Yes", "No", "Pending"];
+
+  /* ---------------------------- seed ---------------------------- */
+  function seed() {
+    const mk = (o) => Object.assign({
+      id: uid(), license_plate: "", equipment: "", remarks: "",
+      photos: {}, created_at: iso(), updated_at: iso()
+    }, o);
+    return [
+      mk({ make: "BMW", model: "3 Series", trim: "318iA Saloon Sport", year: 2016, color: "Alpine White", interior_color: "Beige leather", vin: "WBAKSKRNLEFRJXC6M", license_plate: "DEMO-1000", mileage_km: 168000, transmission: "Automatic", fuel_type: "Petrol", engine_or_battery: "1.5L turbo petrol (B38), 136 hp", seats: 5, status: "Available", acquisition_date: "2025-11-04", inspection_date: "2025-11-04", inspection_passed: "Yes", inspection_notes: "全車檢測完成：車身結構無事故痕跡，引擎／電池、波箱、制動、冷氣、電子系統正常。", purchase_price_hkd: 78000, listed_price_hkd: 98000, equipment: "iDrive 導航, 藍牙, 倒車鏡頭, 雙區恆溫冷氣, 電動天窗, 皮革座椅, 定速巡航", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "BMW", model: "3 Series", trim: "320i Sedan", year: 2016, color: "Black Sapphire", interior_color: "Black leather", vin: "WBAGWLYT26G905BUW", license_plate: "DEMO-1007", mileage_km: 152400, transmission: "Automatic", fuel_type: "Petrol", engine_or_battery: "2.0L turbo petrol (B48), 184 hp", seats: 5, status: "Sold", acquisition_date: "2025-10-18", inspection_date: "2025-10-18", inspection_passed: "Yes", inspection_notes: "檢測完成：原廠保養紀錄齊全，消耗品壽命正常，無漏水漏油。", purchase_price_hkd: 88000, listed_price_hkd: 112000, equipment: "M Sport 包圍, 運動座椅, 18 吋合金輪圈, 泊車感應, LED 頭燈", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "BMW", model: "3 Series", trim: "320i GT", year: 2017, color: "Mediterranean Blue", interior_color: "Brown leather", vin: "WBAM4C2YMW8HK91X2", license_plate: "DEMO-1014", mileage_km: 121800, transmission: "Automatic", fuel_type: "Petrol", engine_or_battery: "2.0L turbo petrol (B48), 184 hp, Gran Turismo", seats: 5, status: "Reserved", acquisition_date: "2025-11-12", inspection_date: "2025-11-13", inspection_passed: "Yes", inspection_notes: "檢測完成：車架與車身號碼相符，底盤無鏽蝕，四輪定位正常。", purchase_price_hkd: 105000, listed_price_hkd: 132000, equipment: "xDrive 四驅, 抬頭顯示, Harman Kardon 音響, 電尾門, 免匙進入", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "BMW", model: "3 Series", trim: "320d Sedan", year: 2017, color: "Glacier Silver", interior_color: "Beige leather", vin: "WBAMP9MU23RJV6CRX", license_plate: "DEMO-1021", mileage_km: 134500, transmission: "Automatic", fuel_type: "Petrol", engine_or_battery: "2.0L turbo diesel (B47), 190 hp", seats: 5, status: "Available", acquisition_date: "2025-11-20", inspection_date: "2025-11-20", inspection_passed: "No", inspection_notes: "右前葉子板曾重新噴漆，色差輕微；輪胎接近磨損界線（前輪 2.1 mm）。建議更換前輪並於報告註明。", purchase_price_hkd: 95000, listed_price_hkd: 121000, equipment: "柴油版, 全景天窗, 加熱座椅, 自動泊車, 盲點提示", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "BMW", model: "3 Series", trim: "320d GT", year: 2017, color: "Mineral Grey", interior_color: "Black leather", vin: "WBAHFXNYGX7H5ST5P", license_plate: "DEMO-1028", mileage_km: 143900, transmission: "Automatic", fuel_type: "Petrol", engine_or_battery: "2.0L turbo diesel (B47), 190 hp, Gran Turismo", seats: 5, status: "Under Inspection", acquisition_date: "2026-11-24", inspection_date: "2026-11-24", inspection_passed: "Pending", inspection_notes: "已收車，等待驗車機構安排全面檢測（預計 3 個工作天）。", purchase_price_hkd: 92000, listed_price_hkd: 118000, equipment: "iDrive 導航, 藍牙, 倒車鏡頭, 雙區恆溫冷氣, 電動天窗, 皮革座椅, 定速巡航", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "BMW", model: "3 Series", trim: "330e", year: 2018, color: "Melbourne Red", interior_color: "Red leather", vin: "WBA5STGMPH8BN4EFX", license_plate: "DEMO-1035", mileage_km: 62300, transmission: "Automatic", fuel_type: "Petrol", engine_or_battery: "2.0L turbo petrol + e-motor, 252 hp (PHEV)", seats: 5, status: "Available", acquisition_date: "2025-11-26", inspection_date: "2025-11-26", inspection_passed: "Yes", inspection_notes: "檢測完成：原廠保養紀錄齊全，消耗品壽命正常，無漏水漏油。", purchase_price_hkd: 138000, listed_price_hkd: 168000, equipment: "M Sport 包圍, 運動座椅, 18 吋合金輪圈, 泊車感應, LED 頭燈", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "BMW", model: "3 Series", trim: "318iA Saloon Sport", year: 2018, color: "Black Sapphire", interior_color: "Black leather", vin: "WBAY78YJMSGFVE8WC", license_plate: "DEMO-1042", mileage_km: 41200, transmission: "Automatic", fuel_type: "Petrol", engine_or_battery: "1.5L turbo petrol (B38), 136 hp", seats: 5, status: "Available", acquisition_date: "2026-11-08", inspection_date: "2026-11-08", inspection_passed: "Yes", inspection_notes: "檢測完成：車架與車身號碼相符，底盤無鏽蝕，四輪定位正常。", purchase_price_hkd: 132000, listed_price_hkd: 158000, equipment: "xDrive 四驅, 抬頭顯示, Harman Kardon 音響, 電尾門, 免匙進入", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "BMW", model: "3 Series", trim: "320d Sedan", year: 2016, color: "Mineral Grey", interior_color: "Brown leather", vin: "WBA557C4N4SS20S9X", license_plate: "DEMO-1049", mileage_km: 178600, transmission: "Automatic", fuel_type: "Petrol", engine_or_battery: "2.0L turbo diesel (B47), 190 hp", seats: 5, status: "Available", acquisition_date: "2025-12-02", inspection_date: "2025-12-03", inspection_passed: "No", inspection_notes: "冷氣製冷較弱（出風 12°C，正常應 ≤8°C）；右後門有鈑金修復痕跡，需覆檢。", purchase_price_hkd: 72000, listed_price_hkd: 94000, equipment: "柴油版, 全景天窗, 加熱座椅, 自動泊車, 盲點提示", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "BMW", model: "3 Series", trim: "320i Sedan", year: 2018, color: "Alpine White", interior_color: "Beige leather", vin: "WBAJZVFR0CTBVWZ1K", license_plate: "DEMO-1056", mileage_km: 96700, transmission: "Automatic", fuel_type: "Petrol", engine_or_battery: "2.0L turbo petrol (B48), 184 hp", seats: 5, status: "Reserved", acquisition_date: "2026-11-15", inspection_date: "2026-11-15", inspection_passed: "Yes", inspection_notes: "全車檢測完成：車身結構無事故痕跡，引擎／電池、波箱、制動、冷氣、電子系統正常。", purchase_price_hkd: 125000, listed_price_hkd: 149000, equipment: "iDrive 導航, 藍牙, 倒車鏡頭, 雙區恆溫冷氣, 電動天窗, 皮革座椅, 定速巡航", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "BMW", model: "3 Series", trim: "330e", year: 2017, color: "Mediterranean Blue", interior_color: "Red leather", vin: "WBATT8DFN3GYYT71U", license_plate: "DEMO-1063", mileage_km: 58400, transmission: "Automatic", fuel_type: "Petrol", engine_or_battery: "2.0L turbo petrol + e-motor, 252 hp (PHEV)", seats: 5, status: "Available", acquisition_date: "2026-11-21", inspection_date: "2026-11-21", inspection_passed: "Yes", inspection_notes: "檢測完成：原廠保養紀錄齊全，消耗品壽命正常，無漏水漏油。", purchase_price_hkd: 142000, listed_price_hkd: 172000, equipment: "M Sport 包圍, 運動座椅, 18 吋合金輪圈, 泊車感應, LED 頭燈", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "Tesla", model: "Model 3", trim: "Model 3 Standard Range", year: 2019, color: "Pearl White Multi-Coat", interior_color: "All Black", vin: "LRW5164JEAH9AZ8UH", license_plate: "DEMO-1500", mileage_km: 148000, transmission: "EV Single Motor", fuel_type: "Electric", engine_or_battery: "60 kWh LFP, ~455 km WLTP, RWD", seats: 5, status: "Available", acquisition_date: "2025-10-30", inspection_date: "2025-10-30", inspection_passed: "Yes", inspection_notes: "全車檢測完成：車身結構無事故痕跡，引擎／電池、波箱、制動、冷氣、電子系統正常。", purchase_price_hkd: 118000, listed_price_hkd: 148000, equipment: "Autopilot, 15 吋中控屏, 全景玻璃車頂, 電動尾門, 18 吋 Aero 輪圈, OTA 更新", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "Tesla", model: "Model 3", trim: "Model 3 Long Range", year: 2020, color: "Solid Black", interior_color: "All Black", vin: "5YJ36Y1S0MJHHGX61", license_plate: "DEMO-1507", mileage_km: 126500, transmission: "EV Dual Motor", fuel_type: "Electric", engine_or_battery: "75 kWh, ~560 km WLTP, AWD", seats: 5, status: "Sold", acquisition_date: "2025-11-06", inspection_date: "2025-11-06", inspection_passed: "Yes", inspection_notes: "檢測完成：原廠保養紀錄齊全，消耗品壽命正常，無漏水漏油。", purchase_price_hkd: 168000, listed_price_hkd: 205000, equipment: "Enhanced Autopilot, 白色內籠, 19 吋運動輪圈, 加熱後座, 矩陣式頭燈", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "Tesla", model: "Model 3", trim: "Model 3 Performance", year: 2021, color: "Midnight Silver Metallic", interior_color: "Black and White", vin: "LRW89NWKXZ0ZAC0MN", license_plate: "DEMO-1514", mileage_km: 78300, transmission: "EV Dual Motor", fuel_type: "Electric", engine_or_battery: "75 kWh, ~530 km WLTP, dual motor", seats: 5, status: "Available", acquisition_date: "2025-11-19", inspection_date: "2025-11-20", inspection_passed: "Yes", inspection_notes: "檢測完成：車架與車身號碼相符，底盤無鏽蝕，四輪定位正常。", purchase_price_hkd: 228000, listed_price_hkd: 268000, equipment: "Full Self-Driving 套件, Performance 制動, 碳纖尾翼, 20 吋輪圈", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "Tesla", model: "Model 3", trim: "Model 3 RWD", year: 2022, color: "Deep Blue Metallic", interior_color: "All Black", vin: "5YJL3KEPWWS2FLVL5", license_plate: "DEMO-1521", mileage_km: 54900, transmission: "EV Single Motor", fuel_type: "Electric", engine_or_battery: "60 kWh LFP, ~490 km WLTP", seats: 5, status: "Reserved", acquisition_date: "2026-11-11", inspection_date: "2026-11-11", inspection_passed: "Yes", inspection_notes: "檢測完成：外觀有輕微使用痕跡（已拍照記錄），機械狀況良好。", purchase_price_hkd: 205000, listed_price_hkd: 242000, equipment: "Long Range 四驅, 高級音響, 加熱方向盤, 電動前座記憶", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "Tesla", model: "Model 3", trim: "Model 3 Long Range", year: 2018, color: "Red Multi-Coat", interior_color: "All Black", vin: "LRWDEFCDNXKJZSU1B", license_plate: "DEMO-1528", mileage_km: 159200, transmission: "EV Dual Motor", fuel_type: "Electric", engine_or_battery: "75 kWh, ~560 km WLTP, AWD", seats: 5, status: "Available", acquisition_date: "2025-12-01", inspection_date: "2025-12-01", inspection_passed: "No", inspection_notes: "電池健康度待確認（SoH 讀數 86%，需以 Tesla 診斷工具覆檢）；右前輪胎側有輕微割痕。", purchase_price_hkd: 132000, listed_price_hkd: 165000, equipment: "Autopilot, 15 吋中控屏, 全景玻璃車頂, 電動尾門, 18 吋 Aero 輪圈, OTA 更新", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "Tesla", model: "Model 3", trim: "Model 3 Dual Motor", year: 2023, color: "Stealth Grey", interior_color: "Black and White", vin: "LRWUMJYUKPUJFNRJ1", license_plate: "DEMO-1535", mileage_km: 23600, transmission: "EV Dual Motor", fuel_type: "Electric", engine_or_battery: "75 kWh, ~600 km WLTP, AWD", seats: 5, status: "Available", acquisition_date: "2026-11-18", inspection_date: "2026-11-18", inspection_passed: "Yes", inspection_notes: "檢測完成：原廠保養紀錄齊全，消耗品壽命正常，無漏水漏油。", purchase_price_hkd: 268000, listed_price_hkd: 312000, equipment: "Enhanced Autopilot, 白色內籠, 19 吋運動輪圈, 加熱後座, 矩陣式頭燈", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "Tesla", model: "Model 3", trim: "Model 3 Standard Range", year: 2017, color: "Quicksilver", interior_color: "All Black", vin: "LRWTA792XU35599D4", license_plate: "DEMO-1542", mileage_km: 156800, transmission: "EV Single Motor", fuel_type: "Electric", engine_or_battery: "60 kWh LFP, ~455 km WLTP, RWD", seats: 5, status: "Under Inspection", acquisition_date: "2026-11-23", inspection_date: "2026-11-23", inspection_passed: "Pending", inspection_notes: "已收車，等待高壓系統安全檢查與電池健康度報告。", purchase_price_hkd: 96000, listed_price_hkd: 124000, equipment: "Full Self-Driving 套件, Performance 制動, 碳纖尾翼, 20 吋輪圈", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "Tesla", model: "Model 3", trim: "Model 3 Performance", year: 2024, color: "Pearl White Multi-Coat", interior_color: "Black and White", vin: "LRW26UKD8JXM0M99Y", license_plate: "DEMO-1549", mileage_km: 18400, transmission: "EV Dual Motor", fuel_type: "Electric", engine_or_battery: "75 kWh, ~530 km WLTP, dual motor", seats: 5, status: "Available", acquisition_date: "2026-11-27", inspection_date: "2026-11-27", inspection_passed: "Yes", inspection_notes: "檢測完成：外觀有輕微使用痕跡（已拍照記錄），機械狀況良好。", purchase_price_hkd: 318000, listed_price_hkd: 365000, equipment: "Long Range 四驅, 高級音響, 加熱方向盤, 電動前座記憶", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "Tesla", model: "Model 3", trim: "Model 3 Long Range", year: 2025, color: "Deep Blue Metallic", interior_color: "All Black", vin: "LRWH27MHNB0YWF455", license_plate: "DEMO-1556", mileage_km: 16900, transmission: "EV Dual Motor", fuel_type: "Electric", engine_or_battery: "75 kWh, ~560 km WLTP, AWD", seats: 5, status: "Reserved", acquisition_date: "2026-11-29", inspection_date: "2026-11-29", inspection_passed: "Yes", inspection_notes: "全車檢測完成：車身結構無事故痕跡，引擎／電池、波箱、制動、冷氣、電子系統正常。", purchase_price_hkd: 296000, listed_price_hkd: 338000, equipment: "Autopilot, 15 吋中控屏, 全景玻璃車頂, 電動尾門, 18 吋 Aero 輪圈, OTA 更新", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" }),
+      mk({ make: "Tesla", model: "Model 3", trim: "Model 3 RWD", year: 2020, color: "Solid Black", interior_color: "Black and White", vin: "5YJJMJJ8VNNKXGSD5", license_plate: "DEMO-1563", mileage_km: 112700, transmission: "EV Single Motor", fuel_type: "Electric", engine_or_battery: "60 kWh LFP, ~490 km WLTP", seats: 5, status: "Available", acquisition_date: "2025-11-28", inspection_date: "2025-11-28", inspection_passed: "No", inspection_notes: "充電口蓋板開啟不順；底盤護板有輕微刮痕，需升機覆檢。", purchase_price_hkd: 158000, listed_price_hkd: 192000, equipment: "Enhanced Autopilot, 白色內籠, 19 吋運動輪圈, 加熱後座, 矩陣式頭燈", remarks: "VIN 為 prototype demo VIN（虛構，非真實車輛）；車牌為示範編號；所有資料僅供示範。" })
+    ];
+  }
+
+  /* ---------------------------- utils ---------------------------- */
+  function uid() { return "v_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function iso() { return new Date().toISOString(); }
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function todayStr() { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+
+  /* ---------------------------- VIN ---------------------------- */
+  const VIN_CHARS = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789"; // 排除 I O Q
+  const VIN_PREFIX = { BMW: ["WBA"], Tesla: ["5YJ", "LRW"] };
+
+  function generateVIN(make) {
+    const prefixes = VIN_PREFIX[make] || ["DEM"];
+    const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+    let s = p;
+    while (s.length < 17) s += VIN_CHARS[Math.floor(Math.random() * VIN_CHARS.length)];
+    return s;
+  }
+  function isValidVIN(v) { return /^[A-HJ-NPR-Z0-9]{17}$/.test(String(v || "").trim().toUpperCase()); }
+  function isDemoVIN(v) {
+    const s = String(v || "").toUpperCase();
+    return /^(WBA|5YJ|LRW|DEM)/.test(s);
+  }
+
+  /* ---------------------------- 日期驗證 ---------------------------- */
+  function daysBetween(a, b) {
+    if (!a || !b) return null;
+    const d1 = new Date(a + "T00:00:00"), d2 = new Date(b + "T00:00:00");
+    if (isNaN(d1) || isNaN(d2)) return null;
+    return Math.round((d2 - d1) / 86400000);
+  }
+  const DATE_ERROR = "驗車日期不可早於收車日期，且兩者相差不可超過 1 天。請重新選擇收車日期或驗車日期。";
+  function validateDates(acq, insp) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(acq || "") || !/^\d{4}-\d{2}-\d{2}$/.test(insp || "")) {
+      return { ok: false, message: "err.dateFormat" };
+    }
+    const d = daysBetween(acq, insp);
+    if (d === null) return { ok: false, message: "err.dateFormat" };
+    if (d < 0 || d > 1) return { ok: false, message: "err.date" };
+    return { ok: true };
+  }
+
+  /* ---------------------------- storage ---------------------------- */
+  // 記憶體備份：localStorage 被封鎖時（file:// / 私密模式）仍可操作示範資料
+  let memList = null;
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) { const s = seed(); memList = s; localStorage.setItem(KEY, JSON.stringify(s)); return s; }
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      if (!memList) memList = seed();
+      return memList;
+    }
+  }
+  function save(list) {
+    memList = list;
+    try { localStorage.setItem(KEY, JSON.stringify(list)); return true; }
+    catch (e) { return true; }  // 記憶體模式：仍視為成功（重新整理後回到種子資料）
+  }
+  function list() { return load(); }
+  function get(id) { return load().find(v => v.id === id) || null; }
+  function create(v) {
+    const arr = load();
+    const rec = Object.assign({}, v, { id: uid(), created_at: iso(), updated_at: iso() });
+    arr.unshift(rec);
+    if (!save(arr)) return { ok: false, message: "err.quota" };
+    return { ok: true, record: rec };
+  }
+  function update(id, v) {
+    const arr = load();
+    const i = arr.findIndex(x => x.id === id);
+    if (i < 0) return { ok: false, message: "err.notfound" };
+    arr[i] = Object.assign({}, arr[i], v, { id, updated_at: iso() });
+    if (!save(arr)) return { ok: false, message: "err.quota" };
+    return { ok: true, record: arr[i] };
+  }
+  function remove(id) {
+    const arr = load().filter(x => x.id !== id);
+    save(arr);
+    return { ok: true };
+  }
+  function resetSeed() { const s = seed(); save(s); return s; }
+
+  /* ---------------------------- export ---------------------------- */
+  const CSV_COLUMNS = [
+    "id", "make", "model", "trim", "year", "color", "interior_color", "vin", "license_plate",
+    "mileage_km", "transmission", "fuel_type", "engine_or_battery", "seats", "status",
+    "acquisition_date", "inspection_date", "inspection_passed", "inspection_notes",
+    "purchase_price_hkd", "listed_price_hkd", "equipment", "remarks", "created_at", "updated_at"
+  ];
+  function csvCell(v) {
+    const s = v == null ? "" : String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function toCSV(rows) {
+    const head = CSV_COLUMNS.join(",");
+    const body = rows.map(r => CSV_COLUMNS.map(k => csvCell(r[k])).join(","));
+    return "\uFEFF" + [head].concat(body).join("\r\n");   // BOM 令 Excel 正確顯示中文
+  }
+  function toJSON(rows) { return JSON.stringify(rows, null, 2); }
+  function download(filename, content, mime) {
+    const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  /* ---------------------------- photo helper ---------------------------- */
+  /** 讀取檔案並壓縮成 dataURL（寬度上限 900px，JPEG 0.72） */
+  function fileToDataURL(file, maxW, quality) {
+    return new Promise((resolve, reject) => {
+      if (!file) return resolve("");
+      if (!/^image\//.test(file.type)) return reject(new Error("err.photoType"));
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("err.photoRead"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("err.photoFormat"));
+        img.onload = () => {
+          const w = Math.min(maxW || 900, img.width);
+          const h = Math.round(img.height * (w / img.width));
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          try { resolve(c.toDataURL("image/jpeg", quality || 0.72)); }
+          catch (e) { resolve(reader.result); }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  global.STORE = {
+    PHOTO_KEYS, STATUS, INSPECTION, DATE_ERROR,
+    list, get, create, update, remove, resetSeed,
+    generateVIN, isValidVIN, isDemoVIN, validateDates, daysBetween, todayStr,
+    toCSV, toJSON, download, fileToDataURL,
+    storageKey: KEY
+  };
+})(window);
+
+</script>
+<script>
+/* ============================================================
+   app.js — 車輛記錄後台（SPA，中／英雙語）
+   PROTOTYPE ONLY：資料存 localStorage，未接後端。
+   ============================================================ */
+(function (global) {
+  "use strict";
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const t = (k, v) => I18N.t(k, v);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const money = (n) => (n === "" || n == null || isNaN(+n)) ? "—" : Number(n).toLocaleString("en-US");
+
+  const STATUS_CLASS = { "Available": "ok", "Reserved": "warn", "Sold": "mut", "Under Inspection": "warn" };
+  const INSP_CLASS = { "Yes": "ok", "No": "bad", "Pending": "warn" };
+  const statusLabel = (s) => t("status." + s);
+  const inspLabel = (s) => t("insp." + s);
+  const photoLabel = (k) => t("photo." + k);
+
+  const state = { q: "", brand: "", year: "", status: "", insp: "", inspFilter: "" };
+
+  /* ===================== boot / login / views ===================== */
+  let loginErrKey = null;
+
+  function boot() {
+    I18N.setLang(I18N.getLang());
+    bindLangSwitches();
+    bindLogin();
+    if (AUTH.isLoggedIn()) enterConsole();
+    else showLogin();
+    window.addEventListener("hashchange", () => { if (AUTH.isLoggedIn()) render(); });
+  }
+
+  function showLogin() {
+    document.body.className = "login";
+    $("#loginView").hidden = false;
+    $("#consoleView").hidden = true;
+    applyLang();
+  }
+
+  function enterConsole() {
+    document.body.className = "console";
+    $("#loginView").hidden = true;
+    $("#consoleView").hidden = false;
+    const u = AUTH.currentUser();
+    $("#userEmail").textContent = u ? u.email : "staff";
+    if (!location.hash) location.hash = "#/vehicles";
+    applyLang();
+    render();
+  }
+
+  function bindLangSwitches() {
+    ["#langSwitchLogin", "#langSwitchConsole"].forEach((sel) => {
+      const box = $(sel);
+      if (!box) return;
+      box.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-lang]");
+        if (!b) return;
+        I18N.setLang(b.dataset.lang);
+        applyLang();
+        if (AUTH.isLoggedIn()) render();
+        else if (loginErrKey) {
+          const eb = $("#loginError");
+          if (eb) eb.textContent = t(loginErrKey);
+        }
+      });
+    });
+  }
+
+  function bindLogin() {
+    const form = $("#loginForm");
+    if (!form) return;
+    const errBox = $("#loginError");
+    const btn = $("#loginBtn");
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      errBox.classList.remove("on");
+      const email = $("#email").value.trim();
+      const password = $("#password").value;
+      const fail = (key) => {
+        loginErrKey = key;
+        errBox.textContent = t(key);
+        errBox.classList.add("on");
+      };
+      if (!email || !password) return fail("login.err.empty");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("login.err.format");
+
+      btn.disabled = true;
+      const res = AUTH.login(email, password);
+      btn.disabled = false;
+
+      if (!res.ok) {
+        fail(res.message || "login.err.credentials");
+        $("#password").value = "";
+        $("#password").focus();
+        return;
+      }
+      loginErrKey = null;
+      errBox.classList.remove("on");
+      form.reset();
+      enterConsole();
+    });
+
+    $("#logoutBtn").addEventListener("click", () => {
+      AUTH.logout();
+      try { history.replaceState(null, "", location.pathname); } catch (err) {}
+      showLogin();
+    });
+  }
+
+  function applyLang() {
+    I18N.applyStatic();
+    const zh = I18N.getLang() === "zh";
+    $$("[data-lang]").forEach((b) => b.classList.toggle("on", (b.dataset.lang === "zh") === zh));
+    document.title = t("app.name");
+  }
+
+  function route() {
+    const h = location.hash.replace(/^#\/?/, "");
+    if (h.startsWith("vehicles/new")) return { name: "form", id: null };
+    if (h.startsWith("vehicles/edit/")) return { name: "form", id: h.split("/")[2] };
+    if (h.startsWith("inspections")) return { name: "inspections" };
+    if (h.startsWith("vehicles")) return { name: "vehicles" };
+    return { name: "vehicles" };
+  }
+
+  function setNav(name) {
+    $$(".nav a").forEach(a => {
+      const active = a.dataset.view === (name === "form" ? "vehicles" : name);
+      if (active) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    const map = {
+      vehicles: ["page.vehicles", "page.vehiclesSub"],
+      form: ["page.form", "page.formSub"],
+      inspections: ["page.inspections", "page.inspectionsSub"]
+    }[name];
+    $("#pageTitle").textContent = t(map[0]);
+    $("#pageSub").textContent = t(map[1]);
+    $("#viewInspBtn").textContent = t("page.viewInsp");
+  }
+
+  function render() {
+    const r = route();
+    setNav(r.name);
+    if (r.name === "vehicles") { $("#content").innerHTML = viewVehicles(); bindVehicles(); }
+    else if (r.name === "inspections") { $("#content").innerHTML = viewInspections(); bindInspections(); }
+    else { $("#content").innerHTML = viewForm(r.id); bindForm(r.id); }
+    window.scrollTo(0, 0);
+  }
+
+  /* ===================== helpers ===================== */
+  function toast(msg, bad) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.style.background = bad ? "var(--bad)" : "var(--ink)";
+    el.classList.add("on");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("on"), 2600);
+  }
+  function badge(cls, text) { return `<span class="badge ${cls}">${esc(text)}</span>`; }
+  function emptyRow(cols, text) { return `<tr><td colspan="${cols}"><div class="empty">${esc(text)}</div></td></tr>`; }
+
+  function filtered(list) {
+    return list.filter(v => {
+      if (state.brand && v.make !== state.brand) return false;
+      if (state.year && String(v.year) !== state.year) return false;
+      if (state.status && v.status !== state.status) return false;
+      if (state.insp && v.inspection_passed !== state.insp) return false;
+      if (state.q) {
+        const q = state.q.toLowerCase();
+        const hay = [v.make, v.model, v.trim, v.color, v.vin, v.license_plate, v.year].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  /* ===================== 車輛記錄 ===================== */
+  function viewVehicles() {
+    const all = STORE.list();
+    const rows = filtered(all);
+    const years = Array.from(new Set(all.map(v => v.year))).sort((a, b) => b - a);
+    const tbody = rows.length ? rows.map(v => `
+      <tr>
+        <td><div class="car">${esc(v.make)} ${esc(v.model)}</div><div class="sub">${esc(v.trim || "")}</div></td>
+        <td>${esc(v.year)}<div class="sub">${esc(v.color)} · ${esc(v.interior_color)}</div></td>
+        <td class="mono">${esc(v.vin)}<div class="sub">${esc(v.license_plate || "—")}</div></td>
+        <td>${money(v.mileage_km)} km<div class="sub">${esc(v.transmission)}</div></td>
+        <td>${badge(STATUS_CLASS[v.status] || "mut", statusLabel(v.status))}</td>
+        <td class="mono">${esc(v.acquisition_date)}<div class="sub">${esc(v.inspection_date)}</div></td>
+        <td>${badge(INSP_CLASS[v.inspection_passed] || "mut", inspLabel(v.inspection_passed))}</td>
+        <td>${money(v.purchase_price_hkd)}<div class="sub">${money(v.listed_price_hkd)}</div></td>
+        <td><div class="actions-row">
+          <button class="btn gh sm" data-view="${esc(v.id)}">${esc(t("btn.detail"))}</button>
+          <button class="btn gh sm" data-edit="${esc(v.id)}">${esc(t("btn.edit"))}</button>
+          <button class="btn danger sm" data-del="${esc(v.id)}">${esc(t("btn.delete"))}</button>
+        </div></td>
+      </tr>`).join("") : emptyRow(9, t("table.empty"));
+
+    const total = all.length, avail = all.filter(v => v.status === "Available").length;
+    const fail = all.filter(v => v.inspection_passed === "No").length;
+    const pend = all.filter(v => v.inspection_passed === "Pending").length;
+
+    return `
+    <div class="stat-row">
+      <div class="stat"><span>${esc(t("stat.total"))}</span><b>${total}</b></div>
+      <div class="stat ok"><span>${esc(t("stat.avail"))}</span><b>${avail}</b></div>
+      <div class="stat bad"><span>${esc(t("stat.fail"))}</span><b>${fail}</b></div>
+      <div class="stat warn"><span>${esc(t("stat.pend"))}</span><b>${pend}</b></div>
+    </div>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="${esc(t("filter.search"))}" value="${esc(state.q)}">
+      <select id="fBrand"><option value="">${esc(t("filter.allBrand"))}</option>${Array.from(new Set(all.map(v => v.make))).map(m => `<option ${state.brand === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>
+      <select id="fYear"><option value="">${esc(t("filter.allYear"))}</option>${years.map(y => `<option ${state.year === String(y) ? "selected" : ""}>${esc(y)}</option>`).join("")}</select>
+      <select id="fStatus"><option value="">${esc(t("filter.allStatus"))}</option>${STORE.STATUS.map(s => `<option value="${esc(s)}" ${state.status === s ? "selected" : ""}>${esc(statusLabel(s))}</option>`).join("")}</select>
+      <select id="fInsp"><option value="">${esc(t("filter.allInsp"))}</option>${STORE.INSPECTION.map(s => `<option value="${esc(s)}" ${state.insp === s ? "selected" : ""}>${esc(inspLabel(s))}</option>`).join("")}</select>
+      <span class="count">${esc(t("filter.showing", { n: rows.length, t: total }))}</span>
+    </div>
+    <div class="toolbar">
+      <a class="btn" href="#/vehicles/new">${esc(t("btn.add"))}</a>
+      <button class="btn gh" id="expCsv">${esc(t("btn.exportCsv"))}</button>
+      <button class="btn gh" id="expJson">${esc(t("btn.exportJson"))}</button>
+      <button class="btn danger sm" id="resetSeed">${esc(t("btn.reset"))}</button>
+    </div>
+    <div class="panel"><div class="tablewrap"><table>
+      <thead><tr>
+        <th>${esc(t("table.car"))}</th><th>${esc(t("table.yearColor"))}</th><th>${esc(t("table.vinPlate"))}</th>
+        <th>${esc(t("table.mileageTrans"))}</th><th>${esc(t("table.status"))}</th><th>${esc(t("table.dates"))}</th>
+        <th>${esc(t("table.insp"))}</th><th>${esc(t("table.prices"))}</th><th>${esc(t("table.actions"))}</th>
+      </tr></thead>
+      <tbody>${tbody}</tbody>
+    </table></div></div>`;
+  }
+
+  function bindVehicles() {
+    const refresh = () => { $("#content").innerHTML = viewVehicles(); bindVehicles(); };
+    $("#q").addEventListener("input", e => { state.q = e.target.value; const pos = e.target.selectionStart; refresh(); const q = $("#q"); q.focus(); q.setSelectionRange(pos, pos); });
+    $("#fBrand").addEventListener("change", e => { state.brand = e.target.value; refresh(); });
+    $("#fYear").addEventListener("change", e => { state.year = e.target.value; refresh(); });
+    $("#fStatus").addEventListener("change", e => { state.status = e.target.value; refresh(); });
+    $("#fInsp").addEventListener("change", e => { state.insp = e.target.value; refresh(); });
+    $("#expCsv").addEventListener("click", () => {
+      const rows = filtered(STORE.list());
+      STORE.download("vehicles_" + STORE.todayStr() + ".csv", STORE.toCSV(rows), "text/csv;charset=utf-8");
+      toast(t("msg.csv", { n: rows.length }));
+    });
+    $("#expJson").addEventListener("click", () => {
+      const rows = filtered(STORE.list());
+      STORE.download("vehicles_" + STORE.todayStr() + ".json", STORE.toJSON(rows), "application/json");
+      toast(t("msg.json", { n: rows.length }));
+    });
+    $("#resetSeed").addEventListener("click", () => {
+      if (!confirm(t("confirm.reset"))) return;
+      STORE.resetSeed(); toast(t("msg.seeded")); refresh();
+    });
+    $$("#content [data-view]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.view)));
+    $$("[data-edit]").forEach(b => b.addEventListener("click", () => { location.hash = "#/vehicles/edit/" + b.dataset.edit; }));
+    $$("[data-del]").forEach(b => b.addEventListener("click", () => {
+      const v = STORE.get(b.dataset.del);
+      if (!v) return;
+      if (!confirm(t("confirm.delete", { car: v.make + " " + v.model + " (" + v.year + ")" }))) return;
+      STORE.remove(v.id); toast(t("msg.deleted")); refresh();
+    }));
+  }
+
+  /* ===================== 詳情 ===================== */
+  function photoBlock(v, key) {
+    const url = (v.photos || {})[key];
+    const label = photoLabel(key);
+    if (url) return `<img src="${url}" alt="${esc(label)}">`;
+    return `<div style="text-align:center;color:#93a6b8;font-size:11px;line-height:1.6">
+      <div style="font-size:22px;margin-bottom:6px">🖼</div>${esc(label)}<br>
+      <span style="font-family:var(--mono);font-size:9.5px">${esc(key)}</span><br>${esc(t("detail.noPhoto"))}</div>`;
+  }
+
+  function openDetail(id) {
+    const v = STORE.get(id);
+    if (!v) return toast(t("err.notfound"), true);
+    const keys = STORE.PHOTO_KEYS;
+    const firstKey = keys.find(k => (v.photos || {})[k[0]]) ? keys.find(k => (v.photos || {})[k[0]])[0] : keys[0][0];
+    const modal = $("#modal");
+    modal.innerHTML = `
+      <div class="modal">
+        <header><div><h2>${esc(v.make)} ${esc(v.model)} ${esc(v.trim || "")}</h2>
+          <p class="help">${esc(v.year)} · ${esc(v.color)} · ${esc(v.interior_color)} · ${money(v.mileage_km)} km</p></div>
+          <button class="x" id="closeModal">✕</button></header>
+        <div class="detail-grid">
+          <div class="gallery">
+            <div class="main-ph" id="mainPhoto">${photoBlock(v, firstKey)}</div>
+            <div class="thumbs">${keys.map(([k]) =>
+              `<button data-photo="${k}" class="${k === firstKey ? "on" : ""}" title="${esc(photoLabel(k))}">${esc(photoLabel(k))}</button>`).join("")}</div>
+          </div>
+          <div>
+            <div class="kv">
+              <div><dt>${esc(t("detail.status"))}</dt><dd>${badge(STATUS_CLASS[v.status] || "mut", statusLabel(v.status))}</dd></div>
+              <div><dt>${esc(t("detail.insp"))}</dt><dd>${badge(INSP_CLASS[v.inspection_passed] || "mut", inspLabel(v.inspection_passed))}</dd></div>
+              <div><dt>${esc(t("detail.vin"))}</dt><dd class="mono">${esc(v.vin)}</dd></div>
+              <div><dt>${esc(t("detail.plate"))}</dt><dd>${esc(v.license_plate || "—")}</dd></div>
+              <div><dt>${esc(t("detail.acq"))}</dt><dd class="mono">${esc(v.acquisition_date)}</dd></div>
+              <div><dt>${esc(t("detail.inspDate"))}</dt><dd class="mono">${esc(v.inspection_date)}</dd></div>
+              <div><dt>${esc(t("detail.trans"))}</dt><dd>${esc(v.transmission)}</dd></div>
+              <div><dt>${esc(t("detail.fuel"))}</dt><dd>${esc(v.fuel_type)}</dd></div>
+              <div><dt>${esc(t("detail.engine"))}</dt><dd>${esc(v.engine_or_battery)}</dd></div>
+              <div><dt>${esc(t("detail.seats"))}</dt><dd>${esc(v.seats)}</dd></div>
+              <div><dt>${esc(t("detail.buy"))}</dt><dd>HK$ ${money(v.purchase_price_hkd)}</dd></div>
+              <div><dt>${esc(t("detail.sell"))}</dt><dd>HK$ ${money(v.listed_price_hkd)}</dd></div>
+            </div>
+            <div class="note-box ${v.inspection_passed === "No" ? "bad" : v.inspection_passed === "Pending" ? "warn" : ""}">
+              <b>${esc(t("detail.inspNotes"))}：</b>${esc(v.inspection_notes || t("detail.empty"))}
+            </div>
+            ${v.equipment ? `<div class="note-box"><b>${esc(t("detail.equip"))}：</b>${esc(v.equipment)}</div>` : ""}
+            ${v.remarks ? `<div class="note-box"><b>${esc(t("detail.remarks"))}：</b>${esc(v.remarks)}</div>` : ""}
+            <div class="actions-row" style="margin-top:14px">
+              <button class="btn gh" id="editFromModal">${esc(t("detail.edit"))}</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    $("#modalBg").classList.add("on");
+    $("#closeModal").addEventListener("click", closeModal);
+    $("#modalBg").addEventListener("click", e => { if (e.target.id === "modalBg") closeModal(); });
+    $("#editFromModal").addEventListener("click", () => { closeModal(); location.hash = "#/vehicles/edit/" + v.id; });
+    $$(".thumbs button", modal).forEach(b => b.addEventListener("click", () => {
+      $$(".thumbs button", modal).forEach(x => x.classList.remove("on"));
+      b.classList.add("on");
+      $("#mainPhoto").innerHTML = photoBlock(v, b.dataset.photo);
+    }));
+  }
+  function closeModal() { $("#modalBg").classList.remove("on"); $("#modal").innerHTML = ""; }
+
+  /* ===================== 檢測記錄 ===================== */
+  function viewInspections() {
+    const all = STORE.list();
+    const rows = all.filter(v => !state.inspFilter || v.inspection_passed === state.inspFilter)
+      .sort((a, b) => (b.inspection_date || "").localeCompare(a.inspection_date || ""));
+    const tbody = rows.length ? rows.map(v => `
+      <tr>
+        <td><div class="car">${esc(v.make)} ${esc(v.model)}</div><div class="sub">${esc(v.trim || "")} · ${esc(v.year)}</div></td>
+        <td class="mono">${esc(v.acquisition_date)}</td>
+        <td class="mono">${esc(v.inspection_date)}</td>
+        <td>${badge(INSP_CLASS[v.inspection_passed] || "mut", inspLabel(v.inspection_passed))}</td>
+        <td style="max-width:440px">${esc(v.inspection_notes || "—")}</td>
+        <td><button class="btn gh sm" data-view="${esc(v.id)}">${esc(t("btn.detail"))}</button></td>
+      </tr>`).join("") : emptyRow(6, t("table.emptyInsp"));
+    return `
+    <div class="toolbar">
+      <select id="inspFilter">
+        <option value="">${esc(t("filter.allResult"))}</option>
+        ${STORE.INSPECTION.map(s => `<option value="${esc(s)}" ${state.inspFilter === s ? "selected" : ""}>${esc(inspLabel(s))}</option>`).join("")}
+      </select>
+      <span class="count">${esc(t("filter.count", { n: rows.length }))}</span>
+    </div>
+    <div class="panel"><div class="tablewrap"><table>
+      <thead><tr><th>${esc(t("table.car"))}</th><th>${esc(t("table.acq"))}</th><th>${esc(t("table.inspDate"))}</th>
+        <th>${esc(t("table.result"))}</th><th>${esc(t("table.notes"))}</th><th></th></tr></thead>
+      <tbody>${tbody}</tbody></table></div></div>`;
+  }
+  function bindInspections() {
+    $("#inspFilter").addEventListener("change", e => { state.inspFilter = e.target.value; render(); });
+    $$("#content [data-view]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.view)));
+  }
+
+  /* ===================== 表單 ===================== */
+  const FIELD_KEYS = ["make", "model", "trim", "year", "color", "interior_color", "vin", "license_plate",
+    "mileage_km", "transmission", "fuel_type", "engine_or_battery", "seats", "status",
+    "acquisition_date", "inspection_date", "inspection_passed", "inspection_notes",
+    "purchase_price_hkd", "listed_price_hkd", "equipment", "remarks"];
+  const LABEL_KEY = {
+    make: "field.make", model: "field.model", trim: "field.trim", year: "field.year",
+    color: "field.color", interior_color: "field.interior", vin: "field.vin", license_plate: "field.plate",
+    mileage_km: "field.mileage", transmission: "field.trans", fuel_type: "field.fuel",
+    engine_or_battery: "field.engine", seats: "field.seats", status: "field.status",
+    acquisition_date: "field.acq", inspection_date: "field.inspDate", inspection_passed: "field.insp",
+    inspection_notes: "field.inspNotes", purchase_price_hkd: "field.buy", listed_price_hkd: "field.sell",
+    equipment: "field.equip", remarks: "field.remarks"
+  };
+  const TYPES = {
+    make: ["select", ["BMW", "Tesla"]],
+    transmission: ["select", ["Automatic", "Manual", "EV Single Motor", "EV Dual Motor"]],
+    fuel_type: ["select", ["Petrol", "Diesel", "Electric"]],
+    status: ["select", ["Available", "Reserved", "Sold", "Under Inspection"]],
+    inspection_passed: ["select", ["Yes", "No", "Pending"]],
+    year: ["number"], mileage_km: ["number"], seats: ["number"],
+    purchase_price_hkd: ["number"], listed_price_hkd: ["number"],
+    acquisition_date: ["date"], inspection_date: ["date"],
+    inspection_notes: ["textarea"], equipment: ["textarea"], remarks: ["textarea"]
+  };
+  const REQUIRED = ["make", "model", "year", "color", "interior_color", "mileage_km", "transmission",
+    "fuel_type", "engine_or_battery", "seats", "status", "acquisition_date", "inspection_date",
+    "inspection_passed", "purchase_price_hkd", "listed_price_hkd"];
+
+  function optionLabel(kind, value) {
+    if (kind === "status") return statusLabel(value);
+    if (kind === "inspection_passed") return inspLabel(value);
+    return value;
+  }
+
+  function fieldHTML(key, v) {
+    const id = "f_" + key;
+    const label = t(LABEL_KEY[key]);
+    const [type, opts] = TYPES[key] || ["text"];
+    let inner;
+    if (type === "select") {
+      inner = `<select id="${id}"><option value="">${esc(t("form.select"))}</option>${opts.map(o => `<option value="${esc(o)}" ${v === o ? "selected" : ""}>${esc(optionLabel(key, o))}</option>`).join("")}</select>`;
+    } else if (type === "textarea") {
+      inner = `<textarea id="${id}" rows="2">${esc(v || "")}</textarea>`;
+    } else {
+      inner = `<input id="${id}" type="${type}" value="${esc(v == null ? "" : v)}" ${key === "year" ? 'min="1990" max="2030"' : ""}>`;
+    }
+    const hint = key === "vin" ? `<div class="help">${esc(t("form.vinHint"))}</div>` : "";
+    const gen = key === "vin" ? `<button type="button" class="btn gh sm" id="genVin" style="margin-top:6px">${esc(t("form.genVin"))}</button>` : "";
+    const dt = (key === "acquisition_date" || key === "inspection_date") ? `<div class="help">${esc(t("form.dateHint"))}</div>` : "";
+    const wide = ["inspection_notes", "equipment", "remarks"].includes(key) ? "wide" : "";
+    return `<div class="field ${wide}"><label for="${id}">${esc(label)}${REQUIRED.includes(key) ? " *" : ""}</label>${inner}${hint}${dt}${gen}</div>`;
+  }
+
+  function viewForm(id) {
+    const v = id ? STORE.get(id) : null;
+    if (id && !v) return `<div class="panel"><div class="empty">${esc(t("form.notFound"))}<br><br><a class="btn gh" href="#/vehicles">${esc(t("form.back"))}</a></div></div>`;
+    const d = v || {};
+    const photos = d.photos || {};
+    const title = id ? t("form.editTitle") + "：" + (v.make + " " + v.model) : t("form.newTitle");
+    const sec = (k) => `<div class="section-title">${esc(t(k))}</div>`;
+    return `
+    <div class="panel" style="padding:20px">
+      <div class="page-head" style="margin-bottom:14px"><div><h1 style="font-size:18px">${esc(title)}</h1>
+        <p>${t("form.note")}</p></div></div>
+      <div class="alert bad" id="formError"></div>
+      <div class="form-grid">
+        ${sec("form.section.basic")}
+        ${["make", "model", "trim", "year", "color", "interior_color"].map(k => fieldHTML(k, d[k])).join("")}
+        ${sec("form.section.spec")}
+        ${["vin", "license_plate", "mileage_km", "transmission", "fuel_type", "engine_or_battery", "seats"].map(k => fieldHTML(k, d[k])).join("")}
+        ${sec("form.section.status")}
+        ${["status", "acquisition_date", "inspection_date", "inspection_passed", "inspection_notes"].map(k => fieldHTML(k, d[k])).join("")}
+        ${sec("form.section.money")}
+        ${["purchase_price_hkd", "listed_price_hkd", "equipment", "remarks"].map(k => fieldHTML(k, d[k])).join("")}
+        ${sec("form.section.photos")}
+        <div class="wide"><div class="photo-grid">${STORE.PHOTO_KEYS.map(([k]) => `
+          <div class="photo-slot">
+            <div class="thumb" data-thumb="${k}">${photos[k] ? `<img src="${photos[k]}">` : esc(t("photo.notUploaded"))}</div>
+            <div class="lbl">${esc(photoLabel(k))}</div>
+            <div class="key">${esc(k)}</div>
+            <input type="file" accept="image/*" data-file="${k}">
+            <button type="button" class="clear" data-clear="${k}">${esc(t("photo.clear"))}</button>
+          </div>`).join("")}</div></div>
+      </div>
+      <div class="form-actions">
+        <a class="btn gh" href="#/vehicles">${esc(t("btn.cancel"))}</a>
+        <button class="btn" id="saveBtn">${esc(id ? t("btn.save") : t("btn.create"))}</button>
+      </div>
+    </div>`;
+  }
+
+  function bindForm(id) {
+    const draft = { photos: {} };
+    const v = id ? STORE.get(id) : null;
+    if (v && v.photos) draft.photos = Object.assign({}, v.photos);
+
+    const gen = $("#genVin");
+    if (gen) gen.addEventListener("click", () => {
+      const make = $("#f_make").value || "BMW";
+      $("#f_vin").value = STORE.generateVIN(make);
+      toast(t("msg.vinGen"));
+    });
+
+    $$("[data-file]").forEach(inp => inp.addEventListener("change", async e => {
+      const key = inp.dataset.file;
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const url = await STORE.fileToDataURL(file, 900, 0.72);
+        draft.photos[key] = url;
+        $(`[data-thumb="${key}"]`).innerHTML = `<img src="${url}">`;
+      } catch (err) { toast(t(err.message), true); }
+    }));
+    $$("[data-clear]").forEach(b => b.addEventListener("click", () => {
+      const key = b.dataset.clear;
+      delete draft.photos[key];
+      $(`[data-thumb="${key}"]`).textContent = t("photo.notUploaded");
+      const inp = $(`[data-file="${key}"]`); if (inp) inp.value = "";
+    }));
+
+    $("#saveBtn").addEventListener("click", () => {
+      const data = {};
+      FIELD_KEYS.forEach(k => { const el = $("#f_" + k); data[k] = el ? el.value.trim() : ""; });
+      const err = $("#formError");
+      err.classList.remove("on");
+      const showErr = (msg) => { err.textContent = msg; err.classList.add("on"); err.scrollIntoView({ behavior: "smooth", block: "center" }); return; };
+
+      const missing = REQUIRED.filter(k => !data[k]);
+      if (missing.length) return showErr(t("err.required", { fields: missing.map(k => t(LABEL_KEY[k])).join(t("err.sep")) }));
+
+      if (!data.vin) {
+        data.vin = STORE.generateVIN(data.make);
+        data.remarks = (data.remarks ? data.remarks + "；" : "") + "VIN 為系統產生之 prototype demo VIN（虛構）";
+      } else {
+        data.vin = data.vin.toUpperCase();
+        if (!STORE.isValidVIN(data.vin)) return showErr(t("err.vin"));
+        if (STORE.isDemoVIN(data.vin) && !/demo/i.test(data.remarks || "")) {
+          data.remarks = (data.remarks ? data.remarks + "；" : "") + "VIN 為 prototype demo VIN（虛構）";
+        }
+      }
+      const dv = STORE.validateDates(data.acquisition_date, data.inspection_date);
+      if (!dv.ok) return showErr(t(dv.message));
+      if (!/^\d{4}$/.test(String(data.year))) return showErr(t("err.year"));
+      if (!/^\d+$/.test(String(data.mileage_km))) return showErr(t("err.num", { field: t("field.mileage") }));
+      if (!/^\d+$/.test(String(data.seats))) return showErr(t("err.num", { field: t("field.seats") }));
+      if (!/^\d+$/.test(String(data.purchase_price_hkd)) || !/^\d+$/.test(String(data.listed_price_hkd))) return showErr(t("err.money"));
+
+      data.photos = draft.photos;
+      ["year", "mileage_km", "seats", "purchase_price_hkd", "listed_price_hkd"].forEach(k => { data[k] = Number(data[k]); });
+
+      const res = id ? STORE.update(id, data) : STORE.create(data);
+      if (!res.ok) return showErr(t(res.message));
+      toast(id ? t("msg.updated") : t("msg.created"));
+      location.hash = "#/vehicles";
+    });
+  }
+
+  global.APP = { boot, render };
+  document.addEventListener("DOMContentLoaded", boot);
+})(window);
+
+</script>
+<script>
+// 若任何一段腳本載入失敗，顯示明確訊息，而不是靜靜地冇反應
+(function () {
+  if (window.AUTH && window.STORE && window.APP) return;
+  document.body.innerHTML = '<div style="max-width:640px;margin:80px auto;padding:28px;border:1px solid #f0c4c4;border-radius:12px;background:#fdecec;color:#a8232a;font-family:system-ui;line-height:1.7"><b>載入失敗</b><br>請確認已上載全部檔案（index.html 及 assets 資料夾），或改用單檔版 index.html。</div>';
+})();
+</script>
+<div id="buildTag" style="position:fixed;right:8px;bottom:6px;z-index:999;font:10px/1.4 system-ui;color:#9aa8b6;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:4px">build · single-file · v2</div>
+</body>
+</html>
